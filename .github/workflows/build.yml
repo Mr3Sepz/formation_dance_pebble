@@ -9,17 +9,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.13'
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
+      - name: uv installieren (braucht pebble-tool für das SDK)
+        uses: astral-sh/setup-uv@v6
       - name: Pebble SDK installieren
         run: |
           sudo apt-get update && sudo apt-get install -y libsdl1.2debian libfdt1 libpixman-1-0
-          pip install pebble-tool
-          yes | pebble sdk install latest
+          uv tool install pebble-tool
+          pebble sdk install latest
       - name: Bauen
         run: pebble build
       - uses: actions/upload-artifact@v4
