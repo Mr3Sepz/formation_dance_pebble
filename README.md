@@ -1,0 +1,45 @@
+# Formation – Positions-Spicker für die Pebble
+
+Zeigt auf der Uhr für jedes Bild einer Formations-Choreo, wo man stehen muss:
+kleine Karte (Jury oben) + Koordinaten groß und fett.
+
+Die Positionen sind **nicht im Code**. Man trägt sie als Text in den
+App-Einstellungen in der Pebble-App am Handy ein. Sie werden nur lokal auf Handy
+und Uhr gespeichert.
+
+## Bedienung auf der Uhr
+
+| Wo | Taste | Aktion |
+|---|---|---|
+| Liste | hoch/runter, Mitte | Bild wählen und öffnen |
+| Liste / Bild | Mitte **lang** | eigene Nummer ändern |
+| Bild | hoch/runter | voriges/nächstes Bild |
+| Bild | Mitte kurz | andere Nummer ansehen (Kopfzeile wird orange); die eigene Nummer bleibt |
+| Bild | zurück | erst zurück zur eigenen Nummer, dann zur Liste |
+
+Beim ersten Start fragt die App nach der eigenen Nummer.
+
+## Textformat (Einstellungen)
+
+Eine Zeile pro Bild (alternativ mit `|` getrennt):
+
+```
+Gong; 1 -5 0; 2 1 0; 3 3 -2; 4 -3 -2; 5 5 0; 6 -1 0
+Samba Kreis; 1 1 0 2 0; 2 0 -0,5 1 -1; ...
+```
+
+- `nr x y`: Position der Nummer. x ist seitlich, y zeigt Richtung Jury (+).
+- `nr x1 y1 x2 y2`: wenn ein Paar getrennt steht (A und B). A ist der Punkt weiter vorne.
+- Halbe Schritte: `-4,5` oder `-4.5`. Erlaubt sind Werte von −8 bis +8 und die Nummern 1–8.
+- Zeilen, die mit `#` anfangen, werden ignoriert.
+- Die Einstellungsseite prüft den Text sofort und zeigt Fehler mit Zeilennummer an.
+
+## Bauen
+
+```
+pebble build
+pebble install --phone <IP>
+```
+
+Alternativ baut die GitHub Action bei jedem Push eine `.pbw`. Du findest sie
+unter Actions → Artifacts.

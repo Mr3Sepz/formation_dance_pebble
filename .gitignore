@@ -1,0 +1,5 @@
+build/
+node_modules/
+# Choreo-Daten bleiben privat und gehören nicht ins Repo
+*.private.txt
+choreo-daten*.txt
