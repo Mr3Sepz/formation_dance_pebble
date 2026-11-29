@@ -26,9 +26,11 @@ static int s_view = 1;   // gerade angezeigte Nummer (≠ s_my = "nachgucken")
 static int s_cur = 0;    // aktuelles Bild
 static int s_rx_total = -1;
 static int s_picker_val = 1;
+static char s_time[8];  // aktuelle Uhrzeit für die Kopfzeile
 
 static Window *s_menu_win, *s_detail_win, *s_picker_win;
 static MenuLayer *s_menu;
+static StatusBarLayer *s_status;
 static Layer *s_detail_layer, *s_picker_layer;
 
 // ---------- Hilfsfunktionen ----------
@@ -218,9 +220,14 @@ static void draw_detail(Layer *layer, GContext *ctx) {
   char title[NAME_LEN + 8];
   snprintf(title, sizeof(title), "%d/%d %s", s_cur + 1, s_fig_count, f->name);
   graphics_context_set_text_color(ctx, GColorWhite);
+  int time_w = big ? 44 : 36;
   graphics_draw_text(ctx, title, fonts_get_system_font(big ? FONT_KEY_GOTHIC_18_BOLD : FONT_KEY_GOTHIC_14_BOLD),
-                     GRect(3, big ? -1 : 1, w - 6, head), GTextOverflowModeTrailingEllipsis,
+                     GRect(3, big ? -1 : 1, w - 8 - time_w, head), GTextOverflowModeTrailingEllipsis,
                      GTextAlignmentLeft, NULL);
+  // Uhrzeit rechts in der Kopfzeile (ist ja immer noch eine Uhr)
+  graphics_draw_text(ctx, s_time, fonts_get_system_font(big ? FONT_KEY_GOTHIC_18_BOLD : FONT_KEY_GOTHIC_14_BOLD),
+                     GRect(w - time_w - 3, big ? -1 : 1, time_w, head), GTextOverflowModeFill,
+                     GTextAlignmentRight, NULL);
 
   // Karte: Reichweite an die Daten anpassen (mind. ±6, max ±8)
   int range = 6;
@@ -440,7 +447,13 @@ static void menu_select_long(MenuLayer *ml, MenuIndex *idx, void *c) { show_pick
 
 static void menu_load(Window *w) {
   Layer *root = window_get_root_layer(w);
-  s_menu = menu_layer_create(layer_get_bounds(root));
+  GRect b = layer_get_bounds(root);
+  s_status = status_bar_layer_create();  // zeigt die Uhrzeit oben in der Liste
+  status_bar_layer_set_colors(s_status, GColorBlack, GColorWhite);
+  layer_add_child(root, status_bar_layer_get_layer(s_status));
+  b.origin.y += STATUS_BAR_LAYER_HEIGHT;
+  b.size.h -= STATUS_BAR_LAYER_HEIGHT;
+  s_menu = menu_layer_create(b);
   menu_layer_set_callbacks(s_menu, NULL, (MenuLayerCallbacks){
     .get_num_rows = menu_rows,
     .get_header_height = menu_header_h,
@@ -459,12 +472,23 @@ static void menu_appear(Window *w) { refresh_all(); }
 static void menu_unload(Window *w) {
   menu_layer_destroy(s_menu);
   s_menu = NULL;
+  status_bar_layer_destroy(s_status);
+  s_status = NULL;
 }
 
 // ---------- Start ----------
 
+static void update_time(struct tm *t) {
+  strftime(s_time, sizeof(s_time), clock_is_24h_style() ? "%H:%M" : "%I:%M", t);
+  if (s_detail_layer) layer_mark_dirty(s_detail_layer);
+}
+static void tick(struct tm *t, TimeUnits changed) { update_time(t); }
+
 static void init(void) {
   load_all();
+  time_t now = time(NULL);
+  update_time(localtime(&now));
+  tick_timer_service_subscribe(MINUTE_UNIT, tick);
   app_message_register_inbox_received(inbox_received);
   app_message_open(256, 64);
 
@@ -485,6 +509,7 @@ static void init(void) {
 }
 
 static void deinit(void) {
+  tick_timer_service_unsubscribe();
   window_destroy(s_picker_win);
   window_destroy(s_detail_win);
   window_destroy(s_menu_win);
