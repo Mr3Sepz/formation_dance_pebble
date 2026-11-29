@@ -24,8 +24,8 @@ Beim ersten Start fragt die App nach der eigenen Nummer.
 Eine Zeile pro Bild (alternativ mit `|` getrennt):
 
 ```
-Gong; 1 -5 0; 2 1 0; 3 3 -2; 4 -3 -2; 5 5 0; 6 -1 0
-Samba Kreis; 1 1 0 2 0; 2 0 -0,5 1 -1; ...
+Beispielbild; 1 -4 0; 2 -2 0; 3 0 0; 4 2 0; 5 4 0; 6 0 -2
+Geteiltes Bild; 1 -2 3 -2 -3; 2 2 3 2 -3; ...
 ```
 
 - `nr x y`: Position der Nummer. x ist seitlich, y zeigt Richtung Jury (+).
