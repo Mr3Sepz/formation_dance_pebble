@@ -1,8 +1,10 @@
 {
   "name": "formation-spicker",
   "author": "Len",
-  "version": "1.0.0",
-  "keywords": ["pebble-app"],
+  "version": "1.2.0",
+  "keywords": [
+    "pebble-app"
+  ],
   "private": true,
   "dependencies": {},
   "pebble": {
@@ -10,10 +12,33 @@
     "uuid": "15c5f63f-9232-4024-b331-9e11005d0313",
     "sdkVersion": "3",
     "enableMultiJS": true,
-    "targetPlatforms": ["emery", "basalt", "diorite"],
-    "watchapp": { "watchface": false },
-    "capabilities": ["configurable"],
-    "messageKeys": ["Cmd", "Total", "Index", "Name", "Data"],
-    "resources": { "media": [] }
+    "targetPlatforms": [
+      "emery",
+      "basalt",
+      "diorite"
+    ],
+    "watchapp": {
+      "watchface": false
+    },
+    "capabilities": [
+      "configurable"
+    ],
+    "messageKeys": [
+      "Cmd",
+      "Total",
+      "Index",
+      "Name",
+      "Data"
+    ],
+    "resources": {
+      "media": [
+        {
+          "type": "bitmap",
+          "name": "MENU_ICON",
+          "file": "images/menu_icon.png",
+          "menuIcon": true
+        }
+      ]
+    }
   }
 }
