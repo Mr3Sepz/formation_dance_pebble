@@ -110,7 +110,7 @@ function configPage(text) {
     '<h1>Formation – Positionen</h1>' +
     '<p>Eine Zeile pro Bild: <code>Name; nr x y; nr x y; …</code><br>' +
     'Getrennte Paare: <code>nr x1 y1 x2 y2</code> (A = weiter vorne)<br>' +
-    'Halbe Schritte: <code>-4,5</code>. Jury bei +Y.</p>' +
+    'Halbe Schritte: <code>-4,5</code>. Zahlen wie im Plan – auf welcher Seite die Jury sitzt, stellst du auf der Uhr ein.</p>' +
     '<textarea id="t" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea>' +
     '<div id="st"></div>' +
     '<button id="s">Speichern &amp; an Uhr senden</button>' +

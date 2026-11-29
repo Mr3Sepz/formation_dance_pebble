@@ -12,12 +12,15 @@ und Uhr gespeichert.
 | Wo | Taste | Aktion |
 |---|---|---|
 | Liste | hoch/runter, Mitte | Bild wählen und öffnen |
-| Liste / Bild | Mitte **lang** | eigene Nummer ändern |
+| Liste / Bild | Mitte **lang** | eigene Nummer und Jury-Seite ändern |
 | Bild | hoch/runter | voriges/nächstes Bild |
 | Bild | Mitte kurz | andere Nummer ansehen (Kopfzeile wird orange); die eigene Nummer bleibt |
 | Bild | zurück | erst zurück zur eigenen Nummer, dann zur Liste |
 
-Beim ersten Start fragt die App nach der eigenen Nummer.
+Beim ersten Start fragt die App nach der eigenen Nummer und danach, auf welcher
+Seite die Jury sitzt (Y = +8 oder Y = −8). Die Karte wird so gedreht, dass die
+Jury immer oben ist, also so, wie man selbst Richtung Jury schaut. Die Zahlen
+bleiben dabei immer wie im Plan.
 
 ## Textformat (Einstellungen)
 
@@ -28,7 +31,7 @@ Beispielbild; 1 -4 0; 2 -2 0; 3 0 0; 4 2 0; 5 4 0; 6 0 -2
 Geteiltes Bild; 1 -2 3 -2 -3; 2 2 3 2 -3; ...
 ```
 
-- `nr x y`: Position der Nummer. x ist seitlich, y zeigt Richtung Jury (+).
+- `nr x y`: Position der Nummer, mit den Zahlen genau wie im Plan.
 - `nr x1 y1 x2 y2`: wenn ein Paar getrennt steht (A und B). A ist der Punkt weiter vorne.
 - Halbe Schritte: `-4,5` oder `-4.5`. Erlaubt sind Werte von −8 bis +8 und die Nummern 1–8.
 - Zeilen, die mit `#` anfangen, werden ignoriert.

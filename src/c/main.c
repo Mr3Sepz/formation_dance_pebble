@@ -10,6 +10,7 @@
 #define KEY_MY 1
 #define KEY_LAST 2
 #define KEY_COUNT 3
+#define KEY_FLIP 4
 #define KEY_FIG_BASE 100
 
 typedef struct {
@@ -26,6 +27,9 @@ static int s_view = 1;   // gerade angezeigte Nummer (≠ s_my = "nachgucken")
 static int s_cur = 0;    // aktuelles Bild
 static int s_rx_total = -1;
 static int s_picker_val = 1;
+// 1 = Jury sitzt bei Y = -8 -> Karte wird um 180° gedreht, damit die Jury oben ist.
+// Die angezeigten Zahlen bleiben immer wie im Plan.
+static int s_flip = 1;
 static char s_time[8];  // aktuelle Uhrzeit für die Kopfzeile
 
 static Window *s_menu_win, *s_detail_win, *s_picker_win;
@@ -66,6 +70,7 @@ static bool in_fig(const Figure *f, int n) { return n >= 1 && n <= f->count; }
 
 static void load_all(void) {
   s_my = persist_exists(KEY_MY) ? persist_read_int(KEY_MY) : 1;
+  s_flip = persist_exists(KEY_FLIP) ? persist_read_int(KEY_FLIP) : 1;
   if (s_my < 1 || s_my > MAX_PAIRS) s_my = 1;
   s_view = s_my;
   s_fig_count = persist_exists(KEY_COUNT) ? persist_read_int(KEY_COUNT) : 0;
@@ -142,49 +147,102 @@ static void inbox_received(DictionaryIterator *it, void *ctx) {
   }
 }
 
-// ---------- Nummern-Auswahl ----------
+// ---------- Nummer + Jury-Seite festlegen ----------
+// Zwei Felder: erst Nummer (hoch/runter), Mitte -> Jury-Seite (hoch/runter), Mitte -> speichern.
+
+static int s_picker_field = 0;  // 0 = Nummer, 1 = Jury
+static int s_picker_flip = 1;
 
 static void picker_update(Layer *layer, GContext *ctx) {
   GRect b = layer_get_bounds(layer);
-  bool big = b.size.h >= 200;
+  int w = b.size.w, h = b.size.h;
+  bool big = h >= 200;
   graphics_context_set_fill_color(ctx, GColorWhite);
   graphics_fill_rect(ctx, b, 0, GCornerNone);
   graphics_context_set_text_color(ctx, GColorBlack);
-  graphics_draw_text(ctx, "Meine Nummer", fonts_get_system_font(FONT_KEY_GOTHIC_24_BOLD),
-                     GRect(0, 8, b.size.w, 30), GTextOverflowModeFill, GTextAlignmentCenter, NULL);
-  GPoint c = GPoint(b.size.w / 2, b.size.h / 2 + 4);
-  int r = big ? 48 : 36;
+  graphics_draw_text(ctx, "Meine Nummer", fonts_get_system_font(big ? FONT_KEY_GOTHIC_24_BOLD : FONT_KEY_GOTHIC_18_BOLD),
+                     GRect(0, big ? 4 : 0, w, 30), GTextOverflowModeFill, GTextAlignmentCenter, NULL);
+
+  int r = big ? 42 : 28;
+  GPoint c = GPoint(w / 2, (big ? 36 : 26) + r + 6);
+  if (s_picker_field == 0) {  // Fokus-Rahmen
+    graphics_context_set_stroke_color(ctx, GColorBlack);
+    graphics_context_set_stroke_width(ctx, 3);
+    graphics_draw_round_rect(ctx, GRect(c.x - r - 6, c.y - r - 6, 2 * r + 12, 2 * r + 12), 8);
+  }
   graphics_context_set_fill_color(ctx, pair_color(s_picker_val));
   graphics_fill_circle(ctx, c, r);
   char num[4];
   snprintf(num, sizeof(num), "%d", s_picker_val);
-  graphics_context_set_text_color(ctx, GColorWhite);
-  graphics_draw_text(ctx, num, fonts_get_system_font(FONT_KEY_BITHAM_42_BOLD),
-                     GRect(c.x - r, c.y - 30, 2 * r, 50), GTextOverflowModeFill, GTextAlignmentCenter, NULL);
+  graphics_context_set_text_color(ctx, PBL_IF_COLOR_ELSE(GColorWhite, GColorWhite));
+  graphics_draw_text(ctx, num, fonts_get_system_font(big ? FONT_KEY_BITHAM_42_BOLD : FONT_KEY_GOTHIC_28_BOLD),
+                     GRect(c.x - r, c.y - (big ? 30 : 20), 2 * r, 50), GTextOverflowModeFill, GTextAlignmentCenter, NULL);
+
+  // Jury-Feld
+  int jy = c.y + r + (big ? 12 : 8), jh = big ? 40 : 30;
+  GRect jr = GRect(8, jy, w - 16, jh);
+  if (s_picker_field == 1) {
+    graphics_context_set_fill_color(ctx, GColorBlack);
+    graphics_fill_rect(ctx, jr, 6, GCornersAll);
+    graphics_context_set_text_color(ctx, GColorWhite);
+  } else {
+    graphics_context_set_stroke_color(ctx, GColorBlack);
+    graphics_context_set_stroke_width(ctx, 1);
+    graphics_draw_round_rect(ctx, jr, 6);
+    graphics_context_set_text_color(ctx, GColorBlack);
+  }
+  graphics_draw_text(ctx, s_picker_flip ? "Jury bei Y = -8" : "Jury bei Y = +8",
+                     fonts_get_system_font(big ? FONT_KEY_GOTHIC_24_BOLD : FONT_KEY_GOTHIC_18_BOLD),
+                     GRect(jr.origin.x, jy + (big ? 4 : 2), jr.size.w, jh), GTextOverflowModeFill,
+                     GTextAlignmentCenter, NULL);
+
   graphics_context_set_text_color(ctx, GColorBlack);
-  graphics_draw_text(ctx, "hoch/runter  ·  Mitte = OK", fonts_get_system_font(FONT_KEY_GOTHIC_14),
-                     GRect(0, b.size.h - 24, b.size.w, 20), GTextOverflowModeFill, GTextAlignmentCenter, NULL);
+  graphics_draw_text(ctx, s_picker_field == 0 ? "hoch/runter = Nummer, Mitte = weiter"
+                                              : "hoch/runter = Seite, Mitte = OK",
+                     fonts_get_system_font(FONT_KEY_GOTHIC_14),
+                     GRect(0, h - (big ? 22 : 18), w, 18), GTextOverflowModeTrailingEllipsis,
+                     GTextAlignmentCenter, NULL);
 }
 
-static void picker_up(ClickRecognizerRef r, void *c) {
-  s_picker_val = s_picker_val <= 1 ? MAX_PAIRS : s_picker_val - 1;
+static void picker_change(int d) {
+  if (s_picker_field == 0) {
+    s_picker_val += d;
+    if (s_picker_val < 1) s_picker_val = MAX_PAIRS;
+    if (s_picker_val > MAX_PAIRS) s_picker_val = 1;
+  } else {
+    s_picker_flip = !s_picker_flip;
+  }
   layer_mark_dirty(s_picker_layer);
 }
-static void picker_down(ClickRecognizerRef r, void *c) {
-  s_picker_val = s_picker_val >= MAX_PAIRS ? 1 : s_picker_val + 1;
-  layer_mark_dirty(s_picker_layer);
-}
+static void picker_up(ClickRecognizerRef r, void *c) { picker_change(-1); }
+static void picker_down(ClickRecognizerRef r, void *c) { picker_change(1); }
 static void picker_select(ClickRecognizerRef r, void *c) {
+  if (s_picker_field == 0) {
+    s_picker_field = 1;
+    layer_mark_dirty(s_picker_layer);
+    return;
+  }
   s_my = s_picker_val;
   s_view = s_my;
+  s_flip = s_picker_flip;
   persist_write_int(KEY_MY, s_my);
+  persist_write_int(KEY_FLIP, s_flip);
   window_stack_remove(s_picker_win, true);
   refresh_all();
+}
+static void picker_back(ClickRecognizerRef r, void *c) {
+  if (s_picker_field == 1) {
+    s_picker_field = 0;
+    layer_mark_dirty(s_picker_layer);
+  } else {
+    window_stack_remove(s_picker_win, true);  // abbrechen ohne speichern
+  }
 }
 static void picker_clicks(void *c) {
   window_single_click_subscribe(BUTTON_ID_UP, picker_up);
   window_single_click_subscribe(BUTTON_ID_DOWN, picker_down);
   window_single_click_subscribe(BUTTON_ID_SELECT, picker_select);
+  window_single_click_subscribe(BUTTON_ID_BACK, picker_back);
 }
 static void picker_load(Window *w) {
   Layer *root = window_get_root_layer(w);
@@ -198,6 +256,8 @@ static void picker_unload(Window *w) {
 }
 static void show_picker(void) {
   s_picker_val = s_my;
+  s_picker_flip = s_flip;
+  s_picker_field = 0;
   if (!window_stack_contains_window(s_picker_win)) window_stack_push(s_picker_win, true);
 }
 
@@ -273,7 +333,8 @@ static void draw_detail(Layer *layer, GContext *ctx) {
       bool sel = (n == s_view);
       if ((pass == 0) == sel) continue;
       for (int k = 0; k < (f->split ? 2 : 1); k++) {
-        GPoint pt = GPoint(cx + f->p[n - 1][k][0] * cell / 2, cy - f->p[n - 1][k][1] * cell / 2);
+        int sg = s_flip ? -1 : 1;  // gedreht: x und y spiegeln
+        GPoint pt = GPoint(cx + sg * f->p[n - 1][k][0] * cell / 2, cy - sg * f->p[n - 1][k][1] * cell / 2);
         if (sel) {
           graphics_context_set_fill_color(ctx, GColorBlack);
           graphics_fill_circle(ctx, pt, r_big + 2);
@@ -330,7 +391,7 @@ static void draw_detail(Layer *layer, GContext *ctx) {
     int vy = by + (big ? 6 : 8);
     graphics_draw_text(ctx, "X  seitlich", lab, GRect(0, by - 4, w / 2, 16), GTextOverflowModeFill,
                        GTextAlignmentCenter, NULL);
-    graphics_draw_text(ctx, "Y  Jury +", lab, GRect(w / 2, by - 4, w / 2, 16), GTextOverflowModeFill,
+    graphics_draw_text(ctx, s_flip ? "Y  Jury -" : "Y  Jury +", lab, GRect(w / 2, by - 4, w / 2, 16), GTextOverflowModeFill,
                        GTextAlignmentCenter, NULL);
     // Werte mit ",5" sind breiter -> etwas kleinere Schrift, damit nichts abgeschnitten wird
     GFont val_s = fonts_get_system_font(big ? FONT_KEY_BITHAM_30_BLACK : FONT_KEY_GOTHIC_24_BOLD);
