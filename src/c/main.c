@@ -100,7 +100,7 @@ static void fmt_half(char *buf, size_t len, int v) {
 // ms -> "m:ss"
 static void fmt_mmss(char *buf, size_t len, int32_t ms) {
   if (ms < 0) ms = 0;
-  int s = ms / 1000;
+  int s = (ms / 1000) % 6000;  // max 99:59
   snprintf(buf, len, "%d:%02d", s / 60, s % 60);
 }
 
@@ -509,7 +509,7 @@ static void draw_detail(Layer *layer, GContext *ctx) {
   if (s_edit) {
     snprintf(title, sizeof(title), "Bearbeiten: %s", f->name);
   } else if (s_live) {
-    char mm[8];
+    char mm[16];
     fmt_mmss(mm, sizeof(mm), lt);
     snprintf(title, sizeof(title), "> %s %s", mm, f->name);
   } else {
@@ -639,8 +639,11 @@ static void draw_detail(Layer *layer, GContext *ctx) {
                        GTextAlignmentCenter, NULL);
     if (s_live && fn) {
       int32_t left = fn->t_ms - lt;
-      char cd[12];
-      snprintf(cd, sizeof(cd), "in %ds", (int)((left + 999) / 1000));
+      char cd[20];
+      int secs = (int)((left + 999) / 1000);
+      if (secs < 0) secs = 0;
+      if (secs > 999) secs = 999;
+      snprintf(cd, sizeof(cd), "in %ds", secs);
       graphics_context_set_text_color(ctx, GColorBlack);
       graphics_draw_text(ctx, cd, fonts_get_system_font(big ? FONT_KEY_GOTHIC_24_BOLD : FONT_KEY_GOTHIC_18_BOLD),
                          GRect(colx, my + m - (big ? 30 : 22), colw, 30), GTextOverflowModeFill,
@@ -876,7 +879,7 @@ static void menu_draw_row(GContext *ctx, const Layer *cell, MenuIndex *idx, void
     }
   }
   if (f->t_ms >= 0) {
-    char mm[8];
+    char mm[16];
     fmt_mmss(mm, sizeof(mm), f->t_ms);
     size_t l = strlen(sub);
     snprintf(sub + l, sizeof(sub) - l, "  · %s", mm);
